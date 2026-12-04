@@ -1,0 +1,59 @@
+name: Sniff JSON APIs
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_url:
+        description: 'URL trang web cần quét API JSON'
+        required: true
+        type: string
+      output_file:
+        description: 'Tên file ghi đè trong repo'
+        required: false
+        default: 'api_results.json'
+        type: string
+      scroll_rounds:
+        description: 'Số lần cuộn trang để bắt API lazy-load'
+        required: false
+        default: '4'
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  sniff:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies and Chromium
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Run JSON API sniffer
+        env:
+          TARGET_URL: ${{ inputs.target_url }}
+          OUTPUT_FILE: ${{ inputs.output_file }}
+          SCROLL_ROUNDS: ${{ inputs.scroll_rounds }}
+        run: npm run sniff
+
+      - name: Overwrite and push result file to repo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "${{ inputs.output_file }}"
+          if git diff --staged --quiet; then
+            echo "Không có thay đổi so với lần trước."
+          else
+            git commit -m "Update ${{ inputs.output_file }} from ${{ inputs.target_url }}"
+            git push
+          fi
