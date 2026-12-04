@@ -1,0 +1,11 @@
+{
+  "name": "github-json-api-sniffer",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "sniff": "node sniffer.js"
+  },
+  "dependencies": {
+    "playwright": "^1.49.0"
+  }
+}
